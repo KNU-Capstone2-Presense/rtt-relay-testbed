@@ -1,0 +1,33 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relay Latency Lab · 비교 실험</title><link rel="stylesheet" href="/style.css"><script src="/v2.js" defer></script></head>
+<body><header><span class="eyebrow">RELAY LATENCY LAB · V2</span><h1>Relay Latency Lab</h1><p>기준 중계 전달과 환경이 달라진 직접 전달 비교</p></header><main>
+<section class="panel"><a href="/">기존 단일 실행 화면·기존 결과</a><p id="connection" role="status">연결 확인 중…</p><p class="notice">먼저 추가 부하 없는 기준 실험을 저장하세요. 이후 Direct 조건만 바꾸며 같은 기준 Relay와 비교합니다. 설정 선택은 부하나 네트워크 상태를 자동으로 변경하지 않습니다.</p></section>
+<div class="layout"><section class="panel"><form id="form">
+<h2>1. 이번에 측정할 조건</h2><label>실험 종류<select name="kind"><option value="baseline">새 기준: Direct + Relay</option><option value="condition">조건 비교: Direct만</option></select></label>
+<label>고정할 기준 실험<select name="baseline" id="baseline"><option value="">기준 실험을 먼저 완료하세요</option></select></label>
+<label>실제 송신 서버<select name="worker" id="worker"></select></label><p class="help">지역 이름만 바꾸는 것이 아니라 선택한 서버에서 실제로 송신합니다. 원격 서버는 A₀의 workers 설정에 등록해야 합니다.</p>
+<label>실험 이름<input name="name" value="phl-baseline-01" required></label>
+<label>변경한 요인<select name="factor"><option value="baseline">추가 요인 없음</option><option value="distance">지역 배치</option><option value="cpu">B CPU 부하</option><option value="loss">패킷 손실</option><option value="congestion">병목·경쟁 트래픽</option></select></label>
+<label>요인의 실제 설정·증거<textarea name="notes" rows="3" placeholder="예: B 전체 CPU 목표 70%, load.py 4 workers. 또는 netem 손실 0.1%, 적용 인터페이스와 대상 IP. 실행 명령과 로그 위치도 기록."></textarea></label>
+<h2>2. 서버 주소와 반복 횟수</h2><div class="grid">
+<label>B 주소<input name="receiver_host" value="127.0.0.1" required></label><label>B 포트<input name="receiver_port" type="number" value="5000" min="1" max="65535"></label>
+<label>M 주소<input name="relay_host" value="127.0.0.1" required></label><label>M 포트<input name="relay_port" type="number" value="5001" min="1" max="65535"></label>
+<label>블록당 측정 수<input name="count" type="number" value="1000" min="1" max="10000"></label><label>전체 회차<input name="blocks" type="number" value="10" min="2" max="100"></label>
+<label>앞부분 기준 설정 회차<input name="calibration_blocks" type="number" value="5" min="1" max="99"></label><label>블록당 준비 측정<input name="warmup" type="number" value="50" min="0" max="1000"></label></div>
+<p class="help">앞부분은 기준 설정용, 뒷부분은 평가용입니다. 조건 비교에서도 평가 회차만 통계에 사용합니다. 기준의 앞부분 Relay에서 정한 임계값은 다시 조정하지 않습니다.</p><p id="plan" class="plan-summary"></p>
+<label>편도 분석 모드<select name="one_way_analysis"><option value="uncorrected">미보정 편도 추가 분석 (잔여 시계 오차 포함)</option><option value="quality_filtered">기존 품질 필터 분석만</option></select></label><p class="help">미보정 분석은 음수 및 품질 미통과 원시 값도 포함합니다. 실제 전파 시간이나 순수 중계 비용으로 단정할 수 없습니다. 기존 품질 분석과 왕복 결과도 함께 저장합니다.</p>
+<details open><summary>측정·품질 설정</summary><div class="grid">
+<label>메시지 크기 (bytes)<input name="size" type="number" value="1024" min="32"></label><label>응답 후 간격 (ms)<input name="gap_ms" type="number" value="100" min="0"></label>
+<label>블록 사이 대기 (s)<input name="block_pause_s" type="number" value="2" min="0" step="0.1"></label><label>메시지 제한 시간 (s)<input name="timeout" type="number" value="10" min="1" max="60"></label>
+<label>블록당 최대 재연결<input name="max_reconnects" type="number" value="10" min="0" max="100"></label><label>A+B 시계 추정 오차 허용 합계 (ms)<input name="max_clock_uncertainty_ms" type="number" value="1" min="0.001" step="0.001"></label></div>
+<label class="check"><input name="continue_on_error" type="checkbox" checked>통신 실패를 기록하고 다음 표본 진행</label>
+<label class="check"><input name="clock_check" type="checkbox" checked>블록 전후 상대 시계 점검</label>
+<p class="help">B와 직접 20회 통신해 B−A 시계 차이 구간을 기록합니다. 편도 자동 보정이나 품질 기준 완화는 하지 않습니다.</p>
+<label class="check"><input name="require_sync" type="checkbox" checked>시계 동기화 필수 (AWS)</label>
+<label class="check"><input name="nodelay" type="checkbox" checked>TCP_NODELAY 사용</label>
+<p class="help">시계 오차 추정치가 없거나 허용 합계보다 크면 해당 연결의 편도 표본을 제외합니다. 이 추정치는 실제 오차의 보증값이 아닙니다. 로컬 기능 확인에만 동기화 필수를 끄세요.</p></details>
+<details><summary>환경 기록</summary><div class="grid"><label>A 지역<input name="region_a" value="Philadelphia"></label><label>B 지역<input name="region_b" value="Philadelphia"></label><label>M 지역<input name="region_m" value="Philadelphia"></label><label>인스턴스 유형<input name="instance_type" value="c5d.xlarge"></label></div></details>
+<label class="check"><input name="environment_confirmed" type="checkbox" required>실제 서버의 부하·손실·혼잡 적용 또는 해제를 확인했습니다.</label>
+<p class="help">새 기준 측정 전에는 모든 인위적 요인을 해제하세요. CPU·손실·혼잡 비교는 한 번에 한 요인만 적용하고, 종료 후 해제하세요.</p>
+<div class="actions"><button id="start">실험 시작</button><button type="button" id="pilot" class="secondary">짧은 예비 측정값</button><button type="button" id="stop" class="danger">중지</button></div><pre id="message" role="status"></pre></form></section>
+<aside><section class="panel"><h2>진행·저장된 실험</h2><p class="help">A₀ 서비스가 실행 중이면 PC를 꺼도 계속 측정합니다. 원격 송신용 SSH 터널은 A₀에서 유지해야 합니다.</p><div id="jobs"></div></section></aside></div>
+<section class="panel"><h2>비교 결과</h2><div id="analysis" class="empty">완료된 실험의 결과 보기를 누르세요.</div></section></main></body></html>

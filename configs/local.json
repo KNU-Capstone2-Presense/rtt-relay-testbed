@@ -1,0 +1,19 @@
+{
+  "name": "local-functional-check",
+  "receiver_host": "127.0.0.1",
+  "receiver_port": 5000,
+  "relay_host": "127.0.0.1",
+  "relay_port": 5001,
+  "modes": ["direct", "relay"],
+  "count": 20,
+  "blocks": 2,
+  "calibration_blocks": 1,
+  "warmup": 3,
+  "gap_ms": 10,
+  "block_pause_s": 0,
+  "require_sync": false,
+  "region_a": "local",
+  "region_b": "local",
+  "region_m": "local",
+  "notes": "Functional test only. No AWS latency claims."
+}
